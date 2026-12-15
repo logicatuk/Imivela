@@ -1,0 +1,23 @@
+{
+  "name": "imivela",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev:web": "npm -w @imivela/web run dev",
+    "dev:api": "npm -w @imivela/api run start:dev",
+    "dev:mobile": "npm -w @imivela/mobile run start",
+    "seed": "npm -w @imivela/api run seed",
+    "test": "npm -w @imivela/api run test",
+    "typecheck": "tsc -p packages/shared/tsconfig.json && tsc -p apps/api/tsconfig.json && tsc -p apps/web/tsconfig.json && tsc -p apps/mobile/tsconfig.json",
+    "build": "npm run typecheck && npm -w @imivela/web run build",
+    "db:up": "docker compose up -d db redis",
+    "db:migrate": "npm -w @imivela/api run prisma:migrate",
+    "db:seed": "npm -w @imivela/api run prisma:seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

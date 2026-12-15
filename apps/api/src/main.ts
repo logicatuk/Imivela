@@ -1,0 +1,10 @@
+import { Imivela } from './core.ts';
+import { createApp } from './server.ts';
+import { openStore } from './postgres.ts';
+const { store, kind, note } = await openStore();
+console.log(`[store] ${kind}: ${note}`);
+const app = new Imivela(store);
+if (process.env.SEED_DEMO === '1') console.log('demo seed:', app.seedDemo());
+if (process.env.ADMIN_EMAIL && process.env.ADMIN_PASSWORD) console.log('admin seed:', app.seedAdmin(process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD));
+const port = Number(process.env.PORT ?? 4000);
+createApp(app, kind).listen(port, () => console.log(`imivela-api http://localhost:${port}/health`));

@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Imivela",
+    "slug": "imivela",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "imivela",
+    "ios": {
+      "bundleIdentifier": "com.imivela.app"
+    },
+    "android": {
+      "package": "com.imivela.app"
+    }
+  }
+}

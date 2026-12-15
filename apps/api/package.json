@@ -1,0 +1,29 @@
+{
+ "name": "@imivela/api",
+ "version": "0.3.0",
+ "type": "module",
+ "scripts": {
+  "start": "node src/main.ts",
+  "start:dev": "node --watch src/main.ts",
+  "seed": "node src/seed.ts",
+  "test": "node --test test/*.test.ts",
+  "typecheck": "tsc --noEmit",
+  "build": "tsc --noEmit && node --check src/main.ts",
+  "prisma:generate": "prisma generate",
+  "prisma:validate": "prisma validate",
+  "prisma:migrate": "prisma migrate deploy",
+  "prisma:seed": "node prisma/seed.ts",
+  "db:up": "docker compose -f ../../docker-compose.yml up -d db redis"
+ },
+ "devDependencies": {
+  "@electric-sql/pglite": "^0.6.3",
+  "@types/node": "^22.0.0",
+  "@types/pg": "^8.23.1",
+  "prisma": "^7.10.1",
+  "typescript": "^5.7.0"
+ },
+ "dependencies": {
+  "pg": "^8.23.1",
+  "@prisma/client": "^7.10.1"
+ }
+}

@@ -1,0 +1,224 @@
+// Imivela normalized PostgreSQL schema (PostGIS-ready: lat/lng + optional geography column via migration).
+// Runtime today: PostgresStore app_state JSONB snapshot (src/postgres.ts); this schema is the
+// per-entity target + migration source. Keep in sync with src/core.ts DB shape.
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+}
+enum AuthProvider { APPLE GOOGLE MICROSOFT PHONE EMAIL }
+enum Plan { FREE PLUS GOLD PLATINUM }
+enum PhotoStatus { PENDING APPROVED REJECTED }
+
+model User {
+  id String @id @default(cuid())
+  email String? @unique
+  phone String? @unique
+  passwordHash String?
+  dob DateTime?
+  plan Plan @default(FREE)
+  role String @default("user")
+  isDemo Boolean @default(false)
+  banned Boolean @default(false)
+  shadowBanned Boolean @default(false)
+  locale String @default("en")
+  createdAt DateTime @default(now())
+  deletedAt DateTime?
+  identities AuthIdentity[]
+  profile Profile?
+  photos Photo[]
+  swipes Swipe[] @relation("swiper")
+  swipedBy Swipe[] @relation("target")
+  matchesA Match[] @relation("a")
+  matchesB Match[] @relation("b")
+  messages Message[]
+  reports Report[] @relation("reporter")
+  reported Report[] @relation("reported")
+  subscriptions Subscription[]
+  notifications Notification[]
+  pushTokens PushToken[]
+  settings UserSetting?
+}
+model AuthIdentity {
+  id String @id @default(cuid())
+  provider AuthProvider
+  subject String
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([provider, subject])
+}
+model Profile {
+  id String @id @default(cuid())
+  userId String @unique
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName String
+  gender String
+  orientation String?
+  seeking String[] @default([])
+  interests String[] @default([])
+  languages String[] @default([])
+  prompts Json @default("[]")
+  intent String?
+  heightCm Int?
+  education String?
+  incognito Boolean @default(false)
+  hideFromStraightMen Boolean @default(false)
+  messageFirst String?
+  bio String?
+  city String?
+  lat Float?
+  lng Float?
+  verifiedPhone Boolean @default(false)
+  verifiedPhoto Boolean @default(false)
+}
+model Photo {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  url String
+  mime String @default("image/jpeg")
+  bytes Int @default(0)
+  sort Int @default(0)
+  status PhotoStatus @default(PENDING)
+  reasons String[] @default([])
+  reviewedBy String?
+  createdAt DateTime @default(now())
+  @@index([status])
+}
+model Swipe {
+  id String @id @default(cuid())
+  swiperId String
+  targetId String
+  kind String
+  createdAt DateTime @default(now())
+  swiper User @relation("swiper", fields: [swiperId], references: [id], onDelete: Cascade)
+  target User @relation("target", fields: [targetId], references: [id], onDelete: Cascade)
+  @@unique([swiperId, targetId])
+  @@index([targetId, kind])
+}
+model Match {
+  id String @id @default(cuid())
+  aId String
+  bId String
+  unmatchedBy String?
+  createdAt DateTime @default(now())
+  a User @relation("a", fields: [aId], references: [id], onDelete: Cascade)
+  b User @relation("b", fields: [bId], references: [id], onDelete: Cascade)
+  conversation Conversation?
+  @@unique([aId, bId])
+}
+model Conversation {
+  id String @id @default(cuid())
+  matchId String @unique
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  messages Message[]
+}
+model Message {
+  id String @id @default(cuid())
+  conversationId String
+  senderId String
+  body String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender User @relation(fields: [senderId], references: [id], onDelete: Cascade)
+  @@index([conversationId, createdAt])
+}
+model Block {
+  id String @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+  @@unique([blockerId, blockedId])
+}
+model Report {
+  id String @id @default(cuid())
+  reporterId String
+  reportedId String
+  reason String
+  details String?
+  status String @default("open")
+  resolvedBy String?
+  createdAt DateTime @default(now())
+  reporter User @relation("reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reported User @relation("reported", fields: [reportedId], references: [id], onDelete: Cascade)
+  @@index([status])
+}
+model Subscription {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan Plan
+  source String
+  status String
+  renewsAt DateTime?
+  createdAt DateTime @default(now())
+}
+model Payment {
+  id String @id @default(cuid())
+  userId String?
+  provider String
+  kind String
+  amountUsd Float?
+  status String
+  createdAt DateTime @default(now())
+}
+model Notification {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind String
+  title String
+  body String
+  readAt DateTime?
+  createdAt DateTime @default(now())
+  @@index([userId, readAt])
+}
+model PushToken {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token String @unique
+  platform String @default("expo")
+  createdAt DateTime @default(now())
+}
+model OtpCode {
+  id String @id @default(cuid())
+  channel String
+  destination String
+  codeHash String
+  purpose String
+  attempts Int @default(0)
+  expiresAt DateTime
+  consumedAt DateTime?
+  @@index([destination, purpose])
+}
+model WaitlistEntry {
+  id String @id @default(cuid())
+  email String @unique
+  city String @default("")
+  createdAt DateTime @default(now())
+}
+model UserSetting {
+  userId String @id
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  data Json @default("{}")
+}
+model AdminAuditLog {
+  id String @id @default(cuid())
+  adminId String
+  action String
+  target String?
+  createdAt DateTime @default(now())
+}
+model FeatureFlag {
+  key String @id
+  enabled Boolean @default(false)
+}
+model AppState {
+  id Int @id
+  data Json
+  updatedAt DateTime @default(now()) @updatedAt
+  @@map("app_state")
+}

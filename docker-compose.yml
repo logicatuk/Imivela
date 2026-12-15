@@ -1,0 +1,45 @@
+# Local stack — no purchases needed. `docker compose up -d db redis`, then
+# DATABASE_URL=postgresql://imivela:imivela@localhost:5432/imivela npm run dev:api
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment: { POSTGRES_USER: imivela, POSTGRES_PASSWORD: imivela, POSTGRES_DB: imivela }
+    ports: ["5432:5432"]
+    volumes: [imivela-db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U imivela -d imivela"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    volumes: [imivela-redis:/data]
+  api:
+    image: node:24-alpine
+    working_dir: /app
+    volumes: [.:/app]
+    command: sh -c "npm install --ignore-scripts && npm run dev:api"
+    environment:
+      PORT: "4000"
+      DATABASE_URL: postgresql://imivela:imivela@db:5432/imivela
+      REDIS_URL: redis://redis:6379
+      SEED_DEMO: "1"
+    ports: ["4000:4000"]
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_started }
+    profiles: [full]
+  web:
+    image: node:24-alpine
+    working_dir: /app
+    volumes: [.:/app]
+    command: sh -c "npm install --ignore-scripts && npm run dev:web"
+    environment:
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+    ports: ["3000:3000"]
+    depends_on: [api]
+    profiles: [full]
+volumes:
+  imivela-db:
+  imivela-redis:
